@@ -9,23 +9,36 @@ namespace AuraNote;
 
 public partial class BubbleWindow : Window
 {
-    private enum BotMood { Calm, Happy, Sad, Curious, Confused, Angry }
+    private enum BotMood
+    {
+        Calm, Happy, Shy, Sad, Crying, Curious, Confused, Angry,
+        Sleepy, Sleeping, Sunny, Energetic, Striving, WorkingHard
+    }
 
     private static readonly BotMood[] MoodCycle =
     [
         BotMood.Calm,
+        BotMood.Sunny,
+        BotMood.Energetic,
         BotMood.Happy,
+        BotMood.WorkingHard,
+        BotMood.Striving,
+        BotMood.Calm,
+        BotMood.Shy,
         BotMood.Curious,
-        BotMood.Calm,
         BotMood.Confused,
-        BotMood.Sad,
+        BotMood.Sleepy,
+        BotMood.Sleeping,
         BotMood.Calm,
+        BotMood.Sad,
+        BotMood.Crying,
         BotMood.Angry,
     ];
 
     private readonly StorageService _storage;
     private readonly DispatcherTimer _moodTimer;
     private readonly DispatcherTimer _blinkTimer;
+    private readonly Random _rng = new();
     private int _moodIndex;
     private BotMood _currentMood = BotMood.Calm;
     private bool _isHovering;
@@ -49,9 +62,10 @@ public partial class BubbleWindow : Window
         RootGrid.MouseEnter += (_, _) =>
         {
             _isHovering = true;
-            SetMood(BotMood.Happy, playMotion: false);
+            var hoverMood = _rng.Next(100) < 30 ? BotMood.Shy : BotMood.Happy;
+            SetMood(hoverMood, playMotion: false);
             AnimateScale(1.10, 180);
-            AnimateTilt(6, 200);
+            AnimateTilt(hoverMood == BotMood.Shy ? -6 : 6, 200);
         };
         RootGrid.MouseLeave += (_, _) =>
         {
@@ -64,8 +78,8 @@ public partial class BubbleWindow : Window
         RootGrid.MouseMove += OnMouseMove;
         RootGrid.MouseLeftButtonUp += OnMouseUp;
 
-        // Expressive mood cycle every 5.8s while idle
-        _moodTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5.8) };
+        // Expressive mood cycle every 5.2s while idle
+        _moodTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5.2) };
         _moodTimer.Tick += (_, _) => AdvanceIdleMood();
         _moodTimer.Start();
 
@@ -92,6 +106,7 @@ public partial class BubbleWindow : Window
         {
             _moodTimer.Stop();
             _blinkTimer.Stop();
+            StopMoodLoopAnimations();
             if (IsVisible) Hide();
         });
     }
@@ -166,7 +181,11 @@ public partial class BubbleWindow : Window
                 BotVisor.BorderThickness = new Thickness(0);
                 Resources["EyePrimaryBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(17, 17, 19));
                 Resources["EyeSadBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(37, 99, 235));
+                Resources["EyeTearBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(2, 132, 199));
                 Resources["EyeAngryBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(220, 38, 38));
+                Resources["BlushBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(244, 63, 94));
+                Resources["EyeSunnyBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(217, 119, 6));
+                Resources["EyeFireBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(234, 88, 12));
             }
             else
             {
@@ -175,11 +194,17 @@ public partial class BubbleWindow : Window
                 BotVisor.BorderThickness = new Thickness(0);
                 Resources["EyePrimaryBrush"] = new SolidColorBrush(Colors.White);
                 Resources["EyeSadBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(147, 197, 253));
+                Resources["EyeTearBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(125, 211, 252));
                 Resources["EyeAngryBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(251, 113, 133));
+                Resources["BlushBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(244, 114, 182));
+                Resources["EyeSunnyBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(251, 191, 36));
+                Resources["EyeFireBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(251, 146, 60));
             }
 
             QuestionMark.Foreground = new SolidColorBrush(
                 isDark ? Colors.White : System.Windows.Media.Color.FromRgb(20, 20, 22));
+            SleepZzz.Foreground = new SolidColorBrush(
+                isDark ? System.Windows.Media.Color.FromRgb(212, 212, 216) : System.Windows.Media.Color.FromRgb(82, 82, 91));
         });
     }
 
@@ -255,6 +280,7 @@ public partial class BubbleWindow : Window
             var fade = new DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(140));
             fade.Completed += (_, _) =>
             {
+                StopMoodLoopAnimations();
                 Hide();
                 Opacity = 1;
                 BotScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
@@ -277,15 +303,46 @@ public partial class BubbleWindow : Window
 
     private void SetMood(BotMood mood, bool playMotion)
     {
+        bool changed = _currentMood != mood;
         _currentMood = mood;
+
+        StopMoodLoopAnimations();
 
         FaceCalm.Visibility = mood == BotMood.Calm ? Visibility.Visible : Visibility.Collapsed;
         FaceHappy.Visibility = mood == BotMood.Happy ? Visibility.Visible : Visibility.Collapsed;
+        FaceShy.Visibility = mood == BotMood.Shy ? Visibility.Visible : Visibility.Collapsed;
         FaceSad.Visibility = mood == BotMood.Sad ? Visibility.Visible : Visibility.Collapsed;
+        FaceCrying.Visibility = mood == BotMood.Crying ? Visibility.Visible : Visibility.Collapsed;
         FaceCurious.Visibility = mood == BotMood.Curious ? Visibility.Visible : Visibility.Collapsed;
         FaceConfused.Visibility = mood == BotMood.Confused ? Visibility.Visible : Visibility.Collapsed;
         FaceAngry.Visibility = mood == BotMood.Angry ? Visibility.Visible : Visibility.Collapsed;
+        FaceSleepy.Visibility = mood == BotMood.Sleepy ? Visibility.Visible : Visibility.Collapsed;
+        FaceSleeping.Visibility = mood == BotMood.Sleeping ? Visibility.Visible : Visibility.Collapsed;
+        FaceSunny.Visibility = mood == BotMood.Sunny ? Visibility.Visible : Visibility.Collapsed;
+        FaceEnergetic.Visibility = mood == BotMood.Energetic ? Visibility.Visible : Visibility.Collapsed;
+        FaceStriving.Visibility = mood == BotMood.Striving ? Visibility.Visible : Visibility.Collapsed;
+        FaceWorkingHard.Visibility = mood == BotMood.WorkingHard ? Visibility.Visible : Visibility.Collapsed;
         QuestionMark.Visibility = mood == BotMood.Curious ? Visibility.Visible : Visibility.Collapsed;
+        SleepZzz.Visibility = mood == BotMood.Sleeping ? Visibility.Visible : Visibility.Collapsed;
+
+        if (changed)
+        {
+            var faceFade = new DoubleAnimation(0.35, 1.0, TimeSpan.FromMilliseconds(130))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+            FaceCanvas.BeginAnimation(OpacityProperty, faceFade);
+        }
+
+        // Start face-internal ambient loops for Shy & Crying
+        if (mood == BotMood.Shy)
+        {
+            StartShyFaceAnimations();
+        }
+        else if (mood == BotMood.Crying)
+        {
+            StartCryingFaceAnimations();
+        }
 
         if (!playMotion) return;
 
@@ -301,6 +358,25 @@ public partial class BubbleWindow : Window
                 BotOffset.BeginAnimation(TranslateTransform.YProperty, hop);
                 break;
             }
+            case BotMood.Shy:
+            {
+                // Bashful gentle sway & slight shy duck
+                var sway = new DoubleAnimationUsingKeyFrames();
+                sway.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+                sway.KeyFrames.Add(new EasingDoubleKeyFrame(-8, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(280)), new SineEase { EasingMode = EasingMode.EaseInOut }));
+                sway.KeyFrames.Add(new EasingDoubleKeyFrame(6, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(680)), new SineEase { EasingMode = EasingMode.EaseInOut }));
+                sway.KeyFrames.Add(new EasingDoubleKeyFrame(-4, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1050)), new SineEase { EasingMode = EasingMode.EaseInOut }));
+                sway.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1400)), new SineEase { EasingMode = EasingMode.EaseInOut }));
+                BotTilt.BeginAnimation(RotateTransform.AngleProperty, sway);
+
+                var duck = new DoubleAnimationUsingKeyFrames();
+                duck.KeyFrames.Add(new EasingDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+                duck.KeyFrames.Add(new EasingDoubleKeyFrame(0.95, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(260)), new SineEase { EasingMode = EasingMode.EaseOut }));
+                duck.KeyFrames.Add(new EasingDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1200)), new SineEase { EasingMode = EasingMode.EaseInOut }));
+                BotScale.BeginAnimation(ScaleTransform.ScaleXProperty, duck);
+                BotScale.BeginAnimation(ScaleTransform.ScaleYProperty, duck);
+                break;
+            }
             case BotMood.Sad:
             {
                 // Slow downward sigh
@@ -309,6 +385,29 @@ public partial class BubbleWindow : Window
                 sigh.KeyFrames.Add(new EasingDoubleKeyFrame(3.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(450)), new SineEase { EasingMode = EasingMode.EaseInOut }));
                 sigh.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1100)), new SineEase { EasingMode = EasingMode.EaseInOut }));
                 BotOffset.BeginAnimation(TranslateTransform.YProperty, sigh);
+                break;
+            }
+            case BotMood.Crying:
+            {
+                // Cute sobbing quiver + slight slump
+                var slump = new DoubleAnimationUsingKeyFrames();
+                slump.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+                slump.KeyFrames.Add(new EasingDoubleKeyFrame(2.6, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(240)), new SineEase { EasingMode = EasingMode.EaseOut }));
+                slump.KeyFrames.Add(new EasingDoubleKeyFrame(1.4, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(420)), new SineEase { EasingMode = EasingMode.EaseInOut }));
+                slump.KeyFrames.Add(new EasingDoubleKeyFrame(2.8, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(620)), new SineEase { EasingMode = EasingMode.EaseInOut }));
+                slump.KeyFrames.Add(new EasingDoubleKeyFrame(1.5, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(820)), new SineEase { EasingMode = EasingMode.EaseInOut }));
+                slump.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1350)), new SineEase { EasingMode = EasingMode.EaseInOut }));
+                BotOffset.BeginAnimation(TranslateTransform.YProperty, slump);
+
+                var quiver = new DoubleAnimationUsingKeyFrames();
+                quiver.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+                quiver.KeyFrames.Add(new LinearDoubleKeyFrame(-1.2, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(90))));
+                quiver.KeyFrames.Add(new LinearDoubleKeyFrame(1.2, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(180))));
+                quiver.KeyFrames.Add(new LinearDoubleKeyFrame(-1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(270))));
+                quiver.KeyFrames.Add(new LinearDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(360))));
+                quiver.KeyFrames.Add(new LinearDoubleKeyFrame(-0.7, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(450))));
+                quiver.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(540))));
+                BotOffset.BeginAnimation(TranslateTransform.XProperty, quiver);
                 break;
             }
             case BotMood.Curious:
@@ -357,7 +456,141 @@ public partial class BubbleWindow : Window
                 BotScale.BeginAnimation(ScaleTransform.ScaleYProperty, breathe);
                 break;
             }
+            case BotMood.Sleepy:
+            {
+                // Drowsy slow nod-off
+                var nod = new DoubleAnimationUsingKeyFrames();
+                nod.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+                nod.KeyFrames.Add(new EasingDoubleKeyFrame(2.8, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(600)), new SineEase { EasingMode = EasingMode.EaseIn }));
+                nod.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(850)), new CubicEase { EasingMode = EasingMode.EaseOut }));
+                BotOffset.BeginAnimation(TranslateTransform.YProperty, nod);
+                break;
+            }
+            case BotMood.Sleeping:
+            {
+                // Deep slow rhythmic sleeping breath
+                var zzz = new DoubleAnimationUsingKeyFrames();
+                zzz.KeyFrames.Add(new EasingDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+                zzz.KeyFrames.Add(new EasingDoubleKeyFrame(1.07, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(900)), new SineEase { EasingMode = EasingMode.EaseInOut }));
+                zzz.KeyFrames.Add(new EasingDoubleKeyFrame(0.98, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1800)), new SineEase { EasingMode = EasingMode.EaseInOut }));
+                zzz.KeyFrames.Add(new EasingDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(2200)), new SineEase { EasingMode = EasingMode.EaseInOut }));
+                BotScale.BeginAnimation(ScaleTransform.ScaleXProperty, zzz);
+                BotScale.BeginAnimation(ScaleTransform.ScaleYProperty, zzz);
+                break;
+            }
+            case BotMood.Sunny:
+            case BotMood.Energetic:
+            {
+                // Cheerful bright perk-up bounce
+                var perk = new DoubleAnimationUsingKeyFrames();
+                perk.KeyFrames.Add(new EasingDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+                perk.KeyFrames.Add(new EasingDoubleKeyFrame(1.11, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(170)), new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.35 }));
+                perk.KeyFrames.Add(new EasingDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(420)), new CubicEase { EasingMode = EasingMode.EaseOut }));
+                BotScale.BeginAnimation(ScaleTransform.ScaleXProperty, perk);
+                BotScale.BeginAnimation(ScaleTransform.ScaleYProperty, perk);
+                break;
+            }
+            case BotMood.Striving:
+            {
+                // Energetic determined double-hop
+                var pump = new DoubleAnimationUsingKeyFrames();
+                pump.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+                pump.KeyFrames.Add(new EasingDoubleKeyFrame(-4.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(120)), new CubicEase { EasingMode = EasingMode.EaseOut }));
+                pump.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(240)), new CubicEase { EasingMode = EasingMode.EaseIn }));
+                pump.KeyFrames.Add(new EasingDoubleKeyFrame(-3.5, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(360)), new CubicEase { EasingMode = EasingMode.EaseOut }));
+                pump.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(480)), new CubicEase { EasingMode = EasingMode.EaseIn }));
+                BotOffset.BeginAnimation(TranslateTransform.YProperty, pump);
+                break;
+            }
+            case BotMood.WorkingHard:
+            {
+                // Focused rhythmic micro-nods
+                var focus = new DoubleAnimationUsingKeyFrames();
+                focus.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+                focus.KeyFrames.Add(new EasingDoubleKeyFrame(-6, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(160)), new SineEase()));
+                focus.KeyFrames.Add(new EasingDoubleKeyFrame(6, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(340)), new SineEase()));
+                focus.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(520)), new SineEase()));
+                BotTilt.BeginAnimation(RotateTransform.AngleProperty, focus);
+                break;
+            }
         }
+    }
+
+    private void StartShyFaceAnimations()
+    {
+        // Soft pulsing rosy cheeks
+        var blushPulse = new DoubleAnimation(0.58, 0.96, TimeSpan.FromMilliseconds(750))
+        {
+            AutoReverse = true,
+            RepeatBehavior = RepeatBehavior.Forever,
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+        };
+        ShyBlushL.BeginAnimation(OpacityProperty, blushPulse);
+        ShyBlushR.BeginAnimation(OpacityProperty, blushPulse);
+
+        // Subtle bashful averted eye glance
+        var glanceX = new DoubleAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever };
+        glanceX.KeyFrames.Add(new EasingDoubleKeyFrame(0.8, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        glanceX.KeyFrames.Add(new EasingDoubleKeyFrame(0.8, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(700))));
+        glanceX.KeyFrames.Add(new EasingDoubleKeyFrame(-1.2, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1150)), new SineEase { EasingMode = EasingMode.EaseInOut }));
+        glanceX.KeyFrames.Add(new EasingDoubleKeyFrame(-1.2, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1900))));
+        glanceX.KeyFrames.Add(new EasingDoubleKeyFrame(0.8, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(2350)), new SineEase { EasingMode = EasingMode.EaseInOut }));
+        ShyEyeShift.BeginAnimation(TranslateTransform.XProperty, glanceX);
+    }
+
+    private void StartCryingFaceAnimations()
+    {
+        // Alternating falling teardrops for lively crying effect
+        var dropL = new DoubleAnimation(0, 5.2, TimeSpan.FromMilliseconds(680))
+        {
+            RepeatBehavior = RepeatBehavior.Forever,
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+        };
+        var fadeL = new DoubleAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever };
+        fadeL.KeyFrames.Add(new LinearDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        fadeL.KeyFrames.Add(new LinearDoubleKeyFrame(0.95, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(120))));
+        fadeL.KeyFrames.Add(new LinearDoubleKeyFrame(0.85, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(460))));
+        fadeL.KeyFrames.Add(new LinearDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(680))));
+
+        TearShiftL.BeginAnimation(TranslateTransform.YProperty, dropL);
+        TearDropL.BeginAnimation(OpacityProperty, fadeL);
+
+        var dropR = new DoubleAnimation(0, 5.2, TimeSpan.FromMilliseconds(680))
+        {
+            BeginTime = TimeSpan.FromMilliseconds(320),
+            RepeatBehavior = RepeatBehavior.Forever,
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+        };
+        var fadeR = new DoubleAnimationUsingKeyFrames
+        {
+            BeginTime = TimeSpan.FromMilliseconds(320),
+            RepeatBehavior = RepeatBehavior.Forever
+        };
+        fadeR.KeyFrames.Add(new LinearDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        fadeR.KeyFrames.Add(new LinearDoubleKeyFrame(0.95, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(120))));
+        fadeR.KeyFrames.Add(new LinearDoubleKeyFrame(0.85, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(460))));
+        fadeR.KeyFrames.Add(new LinearDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(680))));
+
+        TearShiftR.BeginAnimation(TranslateTransform.YProperty, dropR);
+        TearDropR.BeginAnimation(OpacityProperty, fadeR);
+    }
+
+    private void StopMoodLoopAnimations()
+    {
+        ShyBlushL.BeginAnimation(OpacityProperty, null);
+        ShyBlushR.BeginAnimation(OpacityProperty, null);
+        ShyEyeShift.BeginAnimation(TranslateTransform.XProperty, null);
+        ShyEyeShift.X = 0;
+
+        TearShiftL.BeginAnimation(TranslateTransform.YProperty, null);
+        TearDropL.BeginAnimation(OpacityProperty, null);
+        TearShiftL.Y = 0;
+        TearDropL.Opacity = 1;
+
+        TearShiftR.BeginAnimation(TranslateTransform.YProperty, null);
+        TearDropR.BeginAnimation(OpacityProperty, null);
+        TearShiftR.Y = 0;
+        TearDropR.Opacity = 1;
     }
 
     private void PlayBlink()
@@ -368,6 +601,14 @@ public partial class BubbleWindow : Window
         blink.KeyFrames.Add(new LinearDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
         blink.KeyFrames.Add(new LinearDoubleKeyFrame(0.12, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(75))));
         blink.KeyFrames.Add(new LinearDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(165))));
+
+        if (_rng.Next(100) < 25)
+        {
+            blink.KeyFrames.Add(new LinearDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(260))));
+            blink.KeyFrames.Add(new LinearDoubleKeyFrame(0.12, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(335))));
+            blink.KeyFrames.Add(new LinearDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(425))));
+        }
+
         BlinkScaleL.BeginAnimation(ScaleTransform.ScaleYProperty, blink);
         BlinkScaleR.BeginAnimation(ScaleTransform.ScaleYProperty, blink);
     }
@@ -499,6 +740,7 @@ public partial class BubbleWindow : Window
     {
         _moodTimer.Stop();
         _blinkTimer.Stop();
+        StopMoodLoopAnimations();
         base.OnClosed(e);
     }
 }

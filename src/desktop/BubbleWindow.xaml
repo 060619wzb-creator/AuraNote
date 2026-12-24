@@ -14,7 +14,11 @@
     <Window.Resources>
         <SolidColorBrush x:Key="EyePrimaryBrush" Color="#FFFFFF" />
         <SolidColorBrush x:Key="EyeSadBrush" Color="#93C5FD" />
+        <SolidColorBrush x:Key="EyeTearBrush" Color="#7DD3FC" />
         <SolidColorBrush x:Key="EyeAngryBrush" Color="#FB7185" />
+        <SolidColorBrush x:Key="BlushBrush" Color="#F472B6" />
+        <SolidColorBrush x:Key="EyeSunnyBrush" Color="#FBBF24" />
+        <SolidColorBrush x:Key="EyeFireBrush" Color="#FB923C" />
     </Window.Resources>
     <Grid x:Name="RootGrid"
           Width="62"
@@ -66,48 +70,134 @@
                 <Canvas x:Name="FaceCanvas" Width="28" Height="18">
                     <!-- 1. Calm (default pill eyes, blinkable) -->
                     <Canvas x:Name="FaceCalm" Width="28" Height="18">
-                        <Border x:Name="CalmEyeL" Width="4.2" Height="6.8" CornerRadius="2.1" Background="{DynamicResource EyePrimaryBrush}" Canvas.Left="7.4" Canvas.Top="5.6" RenderTransformOrigin="0.5,0.5">
+                        <Border x:Name="CalmEyeL" Width="4.4" Height="7.0" CornerRadius="2.2" Background="{DynamicResource EyePrimaryBrush}" Canvas.Left="7.2" Canvas.Top="5.5" RenderTransformOrigin="0.5,0.5">
                             <Border.RenderTransform>
                                 <ScaleTransform x:Name="BlinkScaleL" ScaleY="1" />
                             </Border.RenderTransform>
                         </Border>
-                        <Border x:Name="CalmEyeR" Width="4.2" Height="6.8" CornerRadius="2.1" Background="{DynamicResource EyePrimaryBrush}" Canvas.Left="16.4" Canvas.Top="5.6" RenderTransformOrigin="0.5,0.5">
+                        <Border x:Name="CalmEyeR" Width="4.4" Height="7.0" CornerRadius="2.2" Background="{DynamicResource EyePrimaryBrush}" Canvas.Left="16.4" Canvas.Top="5.5" RenderTransformOrigin="0.5,0.5">
                             <Border.RenderTransform>
                                 <ScaleTransform x:Name="BlinkScaleR" ScaleY="1" />
                             </Border.RenderTransform>
                         </Border>
                     </Canvas>
 
-                    <!-- 2. Happy (^ ^) -->
+                    <!-- 2. Happy (^ ^ with gentle cheek blush) -->
                     <Canvas x:Name="FaceHappy" Width="28" Height="18" Visibility="Collapsed">
-                        <Path Data="M 6.2,10.8 Q 9.2,5.8 12.2,10.8" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                        <Path Data="M 15.8,10.8 Q 18.8,5.8 21.8,10.8" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        <Ellipse Width="3.4" Height="1.8" Fill="{DynamicResource BlushBrush}" Opacity="0.5" Canvas.Left="4.2" Canvas.Top="11.4" />
+                        <Ellipse Width="3.4" Height="1.8" Fill="{DynamicResource BlushBrush}" Opacity="0.5" Canvas.Left="20.4" Canvas.Top="11.4" />
+                        <Path Data="M 6.0,10.6 Q 9.1,5.3 12.2,10.6" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="2.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        <Path Data="M 15.8,10.6 Q 18.9,5.3 22.0,10.6" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="2.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                     </Canvas>
 
-                    <!-- 3. Sad (drooping / \) -->
+                    <!-- 3. Shy (bashful glancing eyes + glowing rosy cheeks + tiny w mouth) -->
+                    <Canvas x:Name="FaceShy" Width="28" Height="18" Visibility="Collapsed">
+                        <Ellipse x:Name="ShyBlushL" Width="5.6" Height="3.0" Fill="{DynamicResource BlushBrush}" Opacity="0.82" Canvas.Left="3.4" Canvas.Top="10.4" />
+                        <Ellipse x:Name="ShyBlushR" Width="5.6" Height="3.0" Fill="{DynamicResource BlushBrush}" Opacity="0.82" Canvas.Left="19.0" Canvas.Top="10.4" />
+                        <Canvas x:Name="ShyEyesGroup" Width="28" Height="18">
+                            <Canvas.RenderTransform>
+                                <TranslateTransform x:Name="ShyEyeShift" X="0" Y="0" />
+                            </Canvas.RenderTransform>
+                            <Border Width="3.8" Height="5.4" CornerRadius="1.9" Background="{DynamicResource EyePrimaryBrush}" Canvas.Left="8.4" Canvas.Top="5.0" />
+                            <Border Width="3.8" Height="5.4" CornerRadius="1.9" Background="{DynamicResource EyePrimaryBrush}" Canvas.Left="16.8" Canvas.Top="5.0" />
+                        </Canvas>
+                        <Path Data="M 12.0,11.9 Q 13.0,13.2 14.0,12.0 Q 15.0,13.2 16.0,11.9" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="1.35" Opacity="0.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                    </Canvas>
+
+                    <!-- 4. Sad (drooping / \ eyes) -->
                     <Canvas x:Name="FaceSad" Width="28" Height="18" Visibility="Collapsed">
-                        <Path Data="M 6.4,10.6 Q 9.2,9.2 12.0,7.2" Stroke="{DynamicResource EyeSadBrush}" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                        <Path Data="M 21.6,10.6 Q 18.8,9.2 16.0,7.2" Stroke="{DynamicResource EyeSadBrush}" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                        <Path Data="M 11.8,13.6 Q 14.0,11.8 16.2,13.6" Stroke="{DynamicResource EyeSadBrush}" StrokeThickness="1.3" Opacity="0.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        <Path Data="M 6.2,10.6 Q 9.2,9.2 12.0,7.0" Stroke="{DynamicResource EyeSadBrush}" StrokeThickness="2.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        <Path Data="M 21.8,10.6 Q 18.8,9.2 16.0,7.0" Stroke="{DynamicResource EyeSadBrush}" StrokeThickness="2.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        <Path Data="M 11.8,13.8 Q 14.0,12.0 16.2,13.8" Stroke="{DynamicResource EyeSadBrush}" StrokeThickness="1.35" Opacity="0.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                     </Canvas>
 
-                    <!-- 4. Curious / Question (O o) -->
+                    <!-- 5. Crying (> < squeezed eyes + streaming animated tears + trembling mouth) -->
+                    <Canvas x:Name="FaceCrying" Width="28" Height="18" Visibility="Collapsed">
+                        <!-- Soft tear trails -->
+                        <Border Width="1.8" Height="5.6" CornerRadius="0.9" Background="{DynamicResource EyeTearBrush}" Opacity="0.42" Canvas.Left="7.4" Canvas.Top="10.0" />
+                        <Border Width="1.8" Height="5.6" CornerRadius="0.9" Background="{DynamicResource EyeTearBrush}" Opacity="0.42" Canvas.Left="18.8" Canvas.Top="10.0" />
+                        <!-- Falling animated tear droplets -->
+                        <Ellipse x:Name="TearDropL" Width="2.4" Height="3.2" Fill="{DynamicResource EyeTearBrush}" Canvas.Left="7.1" Canvas.Top="9.4">
+                            <Ellipse.RenderTransform>
+                                <TranslateTransform x:Name="TearShiftL" Y="0" />
+                            </Ellipse.RenderTransform>
+                        </Ellipse>
+                        <Ellipse x:Name="TearDropR" Width="2.4" Height="3.2" Fill="{DynamicResource EyeTearBrush}" Canvas.Left="18.5" Canvas.Top="9.4">
+                            <Ellipse.RenderTransform>
+                                <TranslateTransform x:Name="TearShiftR" Y="0" />
+                            </Ellipse.RenderTransform>
+                        </Ellipse>
+                        <!-- Squeezed eyes -->
+                        <Path Data="M 6.5,5.6 L 11.4,7.8 L 6.5,9.8" Stroke="{DynamicResource EyeSadBrush}" StrokeThickness="2.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                        <Path Data="M 21.5,5.6 L 16.6,7.8 L 21.5,9.8" Stroke="{DynamicResource EyeSadBrush}" StrokeThickness="2.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                        <!-- Trembling wavy mouth -->
+                        <Path Data="M 12.0,13.4 Q 13.0,12.1 14.0,13.1 Q 15.0,12.1 16.0,13.4" Stroke="{DynamicResource EyeSadBrush}" StrokeThickness="1.35" Opacity="0.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                    </Canvas>
+
+                    <!-- 6. Curious / Question (O o) -->
                     <Canvas x:Name="FaceCurious" Width="28" Height="18" Visibility="Collapsed">
-                        <Ellipse Width="6.2" Height="6.2" Fill="{DynamicResource EyePrimaryBrush}" Canvas.Left="6.4" Canvas.Top="5.9" />
-                        <Ellipse Width="3.8" Height="3.8" Fill="{DynamicResource EyePrimaryBrush}" Canvas.Left="16.8" Canvas.Top="5.2" />
-                        <Path Data="M 15.8,3.6 Q 18.8,2.2 21.2,3.8" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="1.3" Opacity="0.85" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        <Ellipse Width="6.2" Height="6.2" Fill="{DynamicResource EyePrimaryBrush}" Canvas.Left="6.2" Canvas.Top="5.9" />
+                        <Ellipse Width="4.0" Height="4.0" Fill="{DynamicResource EyePrimaryBrush}" Canvas.Left="16.8" Canvas.Top="5.6" />
+                        <Path Data="M 15.8,3.8 Q 18.8,2.2 21.4,4.0" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="1.4" Opacity="0.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                     </Canvas>
 
-                    <!-- 5. Confused (— O) -->
+                    <!-- 7. Confused (— O with wavy mouth) -->
                     <Canvas x:Name="FaceConfused" Width="28" Height="18" Visibility="Collapsed">
-                        <Path Data="M 6.2,9.2 L 12.0,9.2" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                        <Ellipse Width="5.8" Height="5.8" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="1.8" Fill="Transparent" Canvas.Left="15.8" Canvas.Top="6.0" />
+                        <Path Data="M 6.0,9.0 L 12.0,9.0" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="2.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        <Ellipse Width="5.8" Height="5.8" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="1.9" Fill="Transparent" Canvas.Left="15.8" Canvas.Top="5.8" />
+                        <Path Data="M 11.8,13.6 Q 13.0,12.6 14.0,13.5 Q 15.0,14.3 16.2,13.3" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="1.25" Opacity="0.72" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                     </Canvas>
 
-                    <!-- 6. Angry (\ / fierce eyes) -->
+                    <!-- 8. Angry (\ / fierce eyes) -->
                     <Canvas x:Name="FaceAngry" Width="28" Height="18" Visibility="Collapsed">
-                        <Path Data="M 6.4,6.4 L 12.2,9.6 L 6.8,11.2 Z" Fill="{DynamicResource EyeAngryBrush}" />
-                        <Path Data="M 21.6,6.4 L 15.8,9.6 L 21.2,11.2 Z" Fill="{DynamicResource EyeAngryBrush}" />
+                        <Path Data="M 6.4,6.2 L 12.2,9.4 L 6.8,11.2 Z" Fill="{DynamicResource EyeAngryBrush}" Stroke="{DynamicResource EyeAngryBrush}" StrokeThickness="0.8" StrokeLineJoin="Round" />
+                        <Path Data="M 21.6,6.2 L 15.8,9.4 L 21.2,11.2 Z" Fill="{DynamicResource EyeAngryBrush}" Stroke="{DynamicResource EyeAngryBrush}" StrokeThickness="0.8" StrokeLineJoin="Round" />
+                        <Path Data="M 12.2,13.6 L 15.8,13.6" Stroke="{DynamicResource EyeAngryBrush}" StrokeThickness="1.4" Opacity="0.75" StrokeStartLineCap="Round" />
+                    </Canvas>
+
+                    <!-- 9. Sleepy (困倦: heavy half-closed droopy lids) -->
+                    <Canvas x:Name="FaceSleepy" Width="28" Height="18" Visibility="Collapsed">
+                        <Border Width="5.8" Height="2.6" CornerRadius="1.3" Background="{DynamicResource EyePrimaryBrush}" Opacity="0.82" Canvas.Left="6.2" Canvas.Top="9.0" />
+                        <Border Width="5.8" Height="2.6" CornerRadius="1.3" Background="{DynamicResource EyePrimaryBrush}" Opacity="0.82" Canvas.Left="16.0" Canvas.Top="9.0" />
+                        <Path Data="M 5.8,7.4 L 12.2,8.4" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="1.2" Opacity="0.55" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        <Path Data="M 22.2,7.4 L 15.8,8.4" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="1.2" Opacity="0.55" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    </Canvas>
+
+                    <!-- 10. Sleeping (睡觉: peaceful closed downward arcs) -->
+                    <Canvas x:Name="FaceSleeping" Width="28" Height="18" Visibility="Collapsed">
+                        <Path Data="M 6.2,9.0 Q 9.2,12.2 12.2,9.0" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="2.0" Opacity="0.85" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        <Path Data="M 15.8,9.0 Q 18.8,12.2 21.8,9.0" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="2.0" Opacity="0.85" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    </Canvas>
+
+                    <!-- 11. Sunny (阳光: warm golden radiant smile eyes) -->
+                    <Canvas x:Name="FaceSunny" Width="28" Height="18" Visibility="Collapsed">
+                        <Path Data="M 6.0,10.6 Q 9.2,5.2 12.4,10.6" Stroke="{DynamicResource EyeSunnyBrush}" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        <Path Data="M 15.6,10.6 Q 18.8,5.2 22.0,10.6" Stroke="{DynamicResource EyeSunnyBrush}" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        <Ellipse Width="2.4" Height="2.4" Fill="{DynamicResource EyeSunnyBrush}" Opacity="0.88" Canvas.Left="4.0" Canvas.Top="11.4" />
+                        <Ellipse Width="2.4" Height="2.4" Fill="{DynamicResource EyeSunnyBrush}" Opacity="0.88" Canvas.Left="21.6" Canvas.Top="11.4" />
+                    </Canvas>
+
+                    <!-- 12. Energetic (精神: big bright sparkling wide-awake eyes) -->
+                    <Canvas x:Name="FaceEnergetic" Width="28" Height="18" Visibility="Collapsed">
+                        <Ellipse Width="6.4" Height="7.6" Fill="{DynamicResource EyePrimaryBrush}" Canvas.Left="6.2" Canvas.Top="5.2" />
+                        <Ellipse Width="6.4" Height="7.6" Fill="{DynamicResource EyePrimaryBrush}" Canvas.Left="15.4" Canvas.Top="5.2" />
+                        <Ellipse Width="2.1" Height="2.1" Fill="{DynamicResource EyeSunnyBrush}" Canvas.Left="9.4" Canvas.Top="6.4" />
+                        <Ellipse Width="2.1" Height="2.1" Fill="{DynamicResource EyeSunnyBrush}" Canvas.Left="18.6" Canvas.Top="6.4" />
+                    </Canvas>
+
+                    <!-- 13. Striving (奋斗: fiery determined > < eyes) -->
+                    <Canvas x:Name="FaceStriving" Width="28" Height="18" Visibility="Collapsed">
+                        <Path Data="M 6.4,6.4 L 11.8,9.2 L 6.4,12.0" Stroke="{DynamicResource EyeFireBrush}" StrokeThickness="2.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                        <Path Data="M 21.6,6.4 L 16.2,9.2 L 21.6,12.0" Stroke="{DynamicResource EyeFireBrush}" StrokeThickness="2.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                    </Canvas>
+
+                    <!-- 14. Working Hard (努力: focused determined eyes + cute sweat drop) -->
+                    <Canvas x:Name="FaceWorkingHard" Width="28" Height="18" Visibility="Collapsed">
+                        <Border Width="4.4" Height="5.6" CornerRadius="2.0" Background="{DynamicResource EyePrimaryBrush}" Canvas.Left="7.0" Canvas.Top="6.8" />
+                        <Border Width="4.4" Height="5.6" CornerRadius="2.0" Background="{DynamicResource EyePrimaryBrush}" Canvas.Left="16.2" Canvas.Top="6.8" />
+                        <Path Data="M 6.2,5.6 L 12.0,7.0" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="1.6" StrokeStartLineCap="Round" />
+                        <Path Data="M 21.4,5.6 L 15.6,7.0" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="1.6" StrokeStartLineCap="Round" />
+                        <Path Data="M 24.4,3.4 Q 25.8,5.8 24.4,6.6 Q 23.0,5.8 24.4,3.4 Z" Fill="#38BDF8" />
                     </Canvas>
                 </Canvas>
             </Border>
@@ -121,6 +211,17 @@
                        HorizontalAlignment="Right"
                        VerticalAlignment="Top"
                        Margin="0,-6,-1,0"
+                       Visibility="Collapsed" />
+
+            <!-- Tiny floating 'zZ' indicator during Sleeping mood -->
+            <TextBlock x:Name="SleepZzz"
+                       Text="zZ"
+                       FontSize="8.5"
+                       FontWeight="SemiBold"
+                       Foreground="#71717A"
+                       HorizontalAlignment="Right"
+                       VerticalAlignment="Top"
+                       Margin="0,-7,-3,0"
                        Visibility="Collapsed" />
 
             <!-- Active reminder gold pip -->
