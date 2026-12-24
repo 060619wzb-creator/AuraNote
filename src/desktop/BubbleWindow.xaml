@@ -1,0 +1,139 @@
+<Window x:Class="AuraNote.BubbleWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AuraNote Bot"
+        Width="62"
+        Height="62"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        UseLayoutRounding="True">
+    <Window.Resources>
+        <SolidColorBrush x:Key="EyePrimaryBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="EyeSadBrush" Color="#93C5FD" />
+        <SolidColorBrush x:Key="EyeAngryBrush" Color="#FB7185" />
+    </Window.Resources>
+    <Grid x:Name="RootGrid"
+          Width="62"
+          Height="62"
+          Background="Transparent"
+          Cursor="Hand"
+          ToolTip="AuraNote · 点击打开 (Alt+Space)">
+        <Grid x:Name="BotContainer"
+              Width="42"
+              Height="42"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              RenderTransformOrigin="0.5,0.5">
+            <Grid.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform x:Name="BotScale" ScaleX="1" ScaleY="1" />
+                    <RotateTransform x:Name="BotTilt" Angle="0" />
+                    <TranslateTransform x:Name="BotOffset" X="0" Y="0" />
+                </TransformGroup>
+            </Grid.RenderTransform>
+
+            <!-- Soft ambient shadow -->
+            <Ellipse x:Name="BotShadow" Width="42" Height="42" Fill="#FFFFFF">
+                <Ellipse.Effect>
+                    <DropShadowEffect BlurRadius="15" ShadowDepth="3" Opacity="0.24" Color="#000000" />
+                </Ellipse.Effect>
+            </Ellipse>
+
+            <!-- Customizable porcelain / obsidian bot head shell -->
+            <Ellipse x:Name="BotShell" Width="42" Height="42" StrokeThickness="1" Stroke="#E2E2E8">
+                <Ellipse.Fill>
+                    <RadialGradientBrush GradientOrigin="0.32,0.22" Center="0.45,0.35" RadiusX="0.78" RadiusY="0.78">
+                        <GradientStop Color="#FFFFFF" Offset="0" />
+                        <GradientStop Color="#F9F9FB" Offset="0.7" />
+                        <GradientStop Color="#ECECF1" Offset="1" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+
+            <!-- Sleek dark obsidian bot visor -->
+            <Border x:Name="BotVisor"
+                    Width="28"
+                    Height="18"
+                    CornerRadius="9"
+                    Background="#141416"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Margin="0,1,0,0">
+                <Canvas x:Name="FaceCanvas" Width="28" Height="18">
+                    <!-- 1. Calm (default pill eyes, blinkable) -->
+                    <Canvas x:Name="FaceCalm" Width="28" Height="18">
+                        <Border x:Name="CalmEyeL" Width="4.2" Height="6.8" CornerRadius="2.1" Background="{DynamicResource EyePrimaryBrush}" Canvas.Left="7.4" Canvas.Top="5.6" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform x:Name="BlinkScaleL" ScaleY="1" />
+                            </Border.RenderTransform>
+                        </Border>
+                        <Border x:Name="CalmEyeR" Width="4.2" Height="6.8" CornerRadius="2.1" Background="{DynamicResource EyePrimaryBrush}" Canvas.Left="16.4" Canvas.Top="5.6" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform x:Name="BlinkScaleR" ScaleY="1" />
+                            </Border.RenderTransform>
+                        </Border>
+                    </Canvas>
+
+                    <!-- 2. Happy (^ ^) -->
+                    <Canvas x:Name="FaceHappy" Width="28" Height="18" Visibility="Collapsed">
+                        <Path Data="M 6.2,10.8 Q 9.2,5.8 12.2,10.8" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        <Path Data="M 15.8,10.8 Q 18.8,5.8 21.8,10.8" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    </Canvas>
+
+                    <!-- 3. Sad (drooping / \) -->
+                    <Canvas x:Name="FaceSad" Width="28" Height="18" Visibility="Collapsed">
+                        <Path Data="M 6.4,10.6 Q 9.2,9.2 12.0,7.2" Stroke="{DynamicResource EyeSadBrush}" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        <Path Data="M 21.6,10.6 Q 18.8,9.2 16.0,7.2" Stroke="{DynamicResource EyeSadBrush}" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        <Path Data="M 11.8,13.6 Q 14.0,11.8 16.2,13.6" Stroke="{DynamicResource EyeSadBrush}" StrokeThickness="1.3" Opacity="0.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    </Canvas>
+
+                    <!-- 4. Curious / Question (O o) -->
+                    <Canvas x:Name="FaceCurious" Width="28" Height="18" Visibility="Collapsed">
+                        <Ellipse Width="6.2" Height="6.2" Fill="{DynamicResource EyePrimaryBrush}" Canvas.Left="6.4" Canvas.Top="5.9" />
+                        <Ellipse Width="3.8" Height="3.8" Fill="{DynamicResource EyePrimaryBrush}" Canvas.Left="16.8" Canvas.Top="5.2" />
+                        <Path Data="M 15.8,3.6 Q 18.8,2.2 21.2,3.8" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="1.3" Opacity="0.85" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    </Canvas>
+
+                    <!-- 5. Confused (— O) -->
+                    <Canvas x:Name="FaceConfused" Width="28" Height="18" Visibility="Collapsed">
+                        <Path Data="M 6.2,9.2 L 12.0,9.2" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        <Ellipse Width="5.8" Height="5.8" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="1.8" Fill="Transparent" Canvas.Left="15.8" Canvas.Top="6.0" />
+                    </Canvas>
+
+                    <!-- 6. Angry (\ / fierce eyes) -->
+                    <Canvas x:Name="FaceAngry" Width="28" Height="18" Visibility="Collapsed">
+                        <Path Data="M 6.4,6.4 L 12.2,9.6 L 6.8,11.2 Z" Fill="{DynamicResource EyeAngryBrush}" />
+                        <Path Data="M 21.6,6.4 L 15.8,9.6 L 21.2,11.2 Z" Fill="{DynamicResource EyeAngryBrush}" />
+                    </Canvas>
+                </Canvas>
+            </Border>
+
+            <!-- Tiny floating '?' indicator during Curious mood -->
+            <TextBlock x:Name="QuestionMark"
+                       Text="?"
+                       FontSize="10"
+                       FontWeight="Bold"
+                       Foreground="#141416"
+                       HorizontalAlignment="Right"
+                       VerticalAlignment="Top"
+                       Margin="0,-6,-1,0"
+                       Visibility="Collapsed" />
+
+            <!-- Active reminder gold pip -->
+            <Ellipse x:Name="AlertDot"
+                     Width="8"
+                     Height="8"
+                     Fill="#D99B00"
+                     Stroke="#FFFFFF"
+                     StrokeThickness="1.5"
+                     HorizontalAlignment="Right"
+                     VerticalAlignment="Top"
+                     Margin="0,1,1,0"
+                     Visibility="Collapsed" />
+        </Grid>
+    </Grid>
+</Window>

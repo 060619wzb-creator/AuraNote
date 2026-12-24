@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #ffffff;
+  --bg-subtle: #fcfcfd;
+  --surface: #f5f5f7;
+  --surface-hover: #efeef2;
+  --border: #ebebef;
+  --border-strong: rgba(0, 0, 0, 0.08);
+  --ink: #141416;
+  --ink-secondary: #27272a;
+  --ink-muted: #7a7a85;
+  --ink-faint: #a1a1aa;
+  --ink-placeholder: #c8c8d0;
+  --btn-bg: #141416;
+  --btn-fg: #ffffff;
+  --btn-disabled-bg: #f3f3f5;
+  --btn-disabled-fg: #b4b4be;
+  --saved-bg: #e0f2fe;
+  --saved-fg: #0284c7;
+  --saved-border: #bae6fd;
+  --pill-active-bg: #ffffff;
+  --scroll-thumb: rgba(20, 20, 22, 0.14);
+  --scroll-thumb-hover: rgba(20, 20, 22, 0.28);
+}
+
+[data-theme="dark"] {
+  --bg: #000000;
+  --bg-subtle: #08080a;
+  --surface: #141417;
+  --surface-hover: #1e1e22;
+  --border: #1f1f24;
+  --border-strong: rgba(255, 255, 255, 0.11);
+  --ink: #ffffff;
+  --ink-secondary: #f4f4f5;
+  --ink-muted: #a1a1aa;
+  --ink-faint: #71717a;
+  --ink-placeholder: #3f3f46;
+  --btn-bg: #ffffff;
+  --btn-fg: #000000;
+  --btn-disabled-bg: #18181b;
+  --btn-disabled-fg: #52525b;
+  --saved-bg: #0c2d48;
+  --saved-fg: #7dd3fc;
+  --saved-border: #0369a1;
+  --pill-active-bg: #27272a;
+  --scroll-thumb: rgba(255, 255, 255, 0.16);
+  --scroll-thumb-hover: rgba(255, 255, 255, 0.3);
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Segoe UI Variable Text", "Inter", "PingFang SC", "Microsoft YaHei UI", system-ui, -apple-system, sans-serif;
+    user-select: none;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  textarea,
+  input {
+    user-select: text;
+  }
+
+  ::selection {
+    background: rgba(14, 165, 233, 0.24);
+    color: #09090b;
+  }
+
+  [data-theme="dark"] ::selection {
+    background: #38bdf8;
+    color: #000000;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+}
+
+[data-theme="dark"] input[type="time"]::-webkit-calendar-picker-indicator,
+[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}

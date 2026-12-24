@@ -1,0 +1,18 @@
+﻿# Local personal data & runtime caches
+data/
+app/
+*.lnk
+*.zip
+
+# Node / Web build
+src/web/node_modules/
+src/web/dist/
+
+# .NET build artifacts
+src/desktop/bin/
+src/desktop/obj/
+
+# Local AI / IDE settings
+.agent/
+.vs/
+.vscode/
