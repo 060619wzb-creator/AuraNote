@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -37,10 +38,13 @@ public partial class BubbleWindow : Window
     private readonly DispatcherTimer _blinkTimer;
     private readonly DispatcherTimer _eyeTrackTimer;
     private readonly Random _rng = new();
+    private readonly Stopwatch _eyeTrackWatch = Stopwatch.StartNew();
     private BotMood _lastRandomMood = BotMood.Calm;
     private BotMood _currentMood = BotMood.Calm;
     private double _eyeOffsetX;
     private double _eyeOffsetY;
+    private double _visorOffsetX;
+    private double _visorOffsetY;
     private bool _isHovering;
     private bool _isDragging;
     private System.Windows.Point _mouseDownScreen;
@@ -77,6 +81,11 @@ public partial class BubbleWindow : Window
         RootGrid.MouseLeftButtonDown += OnMouseDown;
         RootGrid.MouseMove += OnMouseMove;
         RootGrid.MouseLeftButtonUp += OnMouseUp;
+        RootGrid.LostMouseCapture += (_, _) =>
+        {
+            _isDragging = false;
+            _eyeTrackWatch.Restart();
+        };
 
         // Spontaneous random mood timer: alternates between Calm (cursor-tracking) and random cute moods
         _moodTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6.0) };
@@ -88,10 +97,10 @@ public partial class BubbleWindow : Window
         _blinkTimer.Tick += (_, _) => PlayBlink();
         _blinkTimer.Start();
 
-        // Smooth 30fps eye-tracking timer (active only when Calm & visible)
+        // Ultra-smooth 60fps frame-rate-independent 3D eye & head-parallax tracking
         _eyeTrackTimer = new DispatcherTimer(DispatcherPriority.Render)
         {
-            Interval = TimeSpan.FromMilliseconds(33),
+            Interval = TimeSpan.FromMilliseconds(16),
         };
         _eyeTrackTimer.Tick += (_, _) => UpdateEyeTracking();
         _eyeTrackTimer.Start();
@@ -158,37 +167,66 @@ public partial class BubbleWindow : Window
                 }
             }
 
-            // Compute luminance to adapt rim & question mark contrast automatically
+            // Compute luminance to adapt 3D spherical shading, Fresnel rim & specular contrast
             double lum = (0.299 * baseColor.R + 0.587 * baseColor.G + 0.114 * baseColor.B) / 255.0;
             bool shellIsDark = lum < 0.35;
 
-            var hi = BlendColor(baseColor, Colors.White, shellIsDark ? 0.14 : 0.35);
-            var lo = BlendColor(baseColor, Colors.Black, shellIsDark ? 0.35 : 0.08);
+            var specCore = BlendColor(baseColor, Colors.White, shellIsDark ? 0.28 : 0.60);
+            var midLit = BlendColor(baseColor, Colors.White, shellIsDark ? 0.08 : 0.12);
+            var shade = BlendColor(baseColor, Colors.Black, shellIsDark ? 0.34 : 0.14);
+            var deepAo = BlendColor(baseColor, Colors.Black, shellIsDark ? 0.62 : 0.27);
+            var bounceRim = shellIsDark
+                ? BlendColor(baseColor, Colors.White, 0.12)
+                : BlendColor(baseColor, Colors.Black, 0.16);
 
             var brush = new RadialGradientBrush
             {
-                GradientOrigin = new System.Windows.Point(0.32, 0.22),
-                Center = new System.Windows.Point(0.45, 0.35),
-                RadiusX = 0.78,
-                RadiusY = 0.78,
+                GradientOrigin = new System.Windows.Point(0.30, 0.20),
+                Center = new System.Windows.Point(0.44, 0.34),
+                RadiusX = 0.72,
+                RadiusY = 0.72,
             };
-            brush.GradientStops.Add(new GradientStop(hi, 0));
-            brush.GradientStops.Add(new GradientStop(baseColor, 0.68));
-            brush.GradientStops.Add(new GradientStop(lo, 1));
+            brush.GradientStops.Add(new GradientStop(specCore, 0.00));
+            brush.GradientStops.Add(new GradientStop(midLit, 0.38));
+            brush.GradientStops.Add(new GradientStop(shade, 0.72));
+            brush.GradientStops.Add(new GradientStop(deepAo, 0.91));
+            brush.GradientStops.Add(new GradientStop(bounceRim, 1.00));
 
             BotShell.Fill = brush;
             BotShadow.Fill = new SolidColorBrush(baseColor);
             BotShell.Stroke = new SolidColorBrush(
                 shellIsDark
-                    ? System.Windows.Media.Color.FromArgb(90, 255, 255, 255)
-                    : BlendColor(baseColor, Colors.Black, 0.13));
+                    ? System.Windows.Media.Color.FromArgb(85, 255, 255, 255)
+                    : BlendColor(baseColor, Colors.Black, 0.18));
 
-            // Night mode inverts visor & eyes: white visor + obsidian black eyes!
+            // Adjust glossy specular & Fresnel rim intensity for dark vs light spheres
+            ShellSpecular.Opacity = shellIsDark ? 0.42 : 0.88;
+            BotRimOverlay.Opacity = shellIsDark ? 0.52 : 0.85;
+
+            // Night mode inverts visor & eyes: curved porcelain white glass visor + obsidian black eyes
             if (isDark)
             {
-                BotVisor.Background = new SolidColorBrush(Colors.White);
-                BotVisor.BorderBrush = null;
-                BotVisor.BorderThickness = new Thickness(0);
+                var visorBg = new LinearGradientBrush
+                {
+                    StartPoint = new System.Windows.Point(0.5, 0),
+                    EndPoint = new System.Windows.Point(0.5, 1),
+                };
+                visorBg.GradientStops.Add(new GradientStop(System.Windows.Media.Color.FromRgb(234, 236, 242), 0.0));
+                visorBg.GradientStops.Add(new GradientStop(System.Windows.Media.Color.FromRgb(255, 255, 255), 0.55));
+                visorBg.GradientStops.Add(new GradientStop(System.Windows.Media.Color.FromRgb(218, 222, 232), 1.0));
+                BotVisor.Background = visorBg;
+
+                var visorBorder = new LinearGradientBrush
+                {
+                    StartPoint = new System.Windows.Point(0.5, 0),
+                    EndPoint = new System.Windows.Point(0.5, 1),
+                };
+                visorBorder.GradientStops.Add(new GradientStop(System.Windows.Media.Color.FromArgb(140, 0, 0, 0), 0.0));
+                visorBorder.GradientStops.Add(new GradientStop(System.Windows.Media.Color.FromArgb(70, 255, 255, 255), 1.0));
+                BotVisor.BorderBrush = visorBorder;
+                BotVisor.BorderThickness = new Thickness(0.9);
+                VisorGlare.Opacity = 0.65;
+
                 Resources["EyePrimaryBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(17, 17, 19));
                 Resources["EyeSadBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(37, 99, 235));
                 Resources["EyeTearBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(2, 132, 199));
@@ -199,9 +237,28 @@ public partial class BubbleWindow : Window
             }
             else
             {
-                BotVisor.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(20, 20, 22));
-                BotVisor.BorderBrush = null;
-                BotVisor.BorderThickness = new Thickness(0);
+                var visorBg = new LinearGradientBrush
+                {
+                    StartPoint = new System.Windows.Point(0.5, 0),
+                    EndPoint = new System.Windows.Point(0.5, 1),
+                };
+                visorBg.GradientStops.Add(new GradientStop(System.Windows.Media.Color.FromRgb(11, 11, 14), 0.0));
+                visorBg.GradientStops.Add(new GradientStop(System.Windows.Media.Color.FromRgb(22, 22, 27), 0.62));
+                visorBg.GradientStops.Add(new GradientStop(System.Windows.Media.Color.FromRgb(39, 39, 48), 1.0));
+                BotVisor.Background = visorBg;
+
+                var visorBorder = new LinearGradientBrush
+                {
+                    StartPoint = new System.Windows.Point(0.5, 0),
+                    EndPoint = new System.Windows.Point(0.5, 1),
+                };
+                visorBorder.GradientStops.Add(new GradientStop(System.Windows.Media.Color.FromArgb(95, 0, 0, 0), 0.0));
+                visorBorder.GradientStops.Add(new GradientStop(System.Windows.Media.Color.FromArgb(20, 0, 0, 0), 0.5));
+                visorBorder.GradientStops.Add(new GradientStop(System.Windows.Media.Color.FromArgb(135, 255, 255, 255), 1.0));
+                BotVisor.BorderBrush = visorBorder;
+                BotVisor.BorderThickness = new Thickness(0.9);
+                VisorGlare.Opacity = 1.0;
+
                 Resources["EyePrimaryBrush"] = new SolidColorBrush(Colors.White);
                 Resources["EyeSadBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(147, 197, 253));
                 Resources["EyeTearBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(125, 211, 252));
@@ -332,37 +389,66 @@ public partial class BubbleWindow : Window
 
     private void UpdateEyeTracking()
     {
-        if (!IsVisible || _currentMood != BotMood.Calm || _isDragging)
+        double dt = Math.Clamp(_eyeTrackWatch.Elapsed.TotalSeconds, 0.004, 0.05);
+        _eyeTrackWatch.Restart();
+
+        if (!IsVisible) return;
+
+        double targetEyeX = 0;
+        double targetEyeY = 0;
+        double targetVisorX = 0;
+        double targetVisorY = 0;
+
+        if (_currentMood == BotMood.Calm && !_isDragging && NativeMethods.GetCursorPos(out var pt))
+        {
+            var dpi = VisualTreeHelper.GetDpi(this);
+            double centerX = (Left + Width / 2.0) * dpi.DpiScaleX;
+            double centerY = (Top + Height / 2.0) * dpi.DpiScaleY;
+
+            double dx = pt.X - centerX;
+            double dy = pt.Y - centerY;
+            double dist = Math.Sqrt(dx * dx + dy * dy);
+
+            if (dist > 0.5)
+            {
+                // Continuous smooth hyperbolic falloff: organic tracking at any distance with zero snap
+                double factor = Math.Tanh(dist / 145.0);
+                double nx = dx / dist;
+                double ny = dy / dist;
+
+                targetEyeX = nx * 4.2 * factor;
+                targetEyeY = ny * 2.6 * factor;
+
+                // Subtle 3D spherical head-turn parallax on visor & counter-parallax on specular highlight
+                targetVisorX = nx * 1.55 * factor;
+                targetVisorY = ny * 1.05 * factor;
+            }
+        }
+
+        // Skip visual updates once converged to keep idle CPU near 0%
+        if (Math.Abs(targetEyeX - _eyeOffsetX) < 0.006 &&
+            Math.Abs(targetEyeY - _eyeOffsetY) < 0.006 &&
+            Math.Abs(targetVisorX - _visorOffsetX) < 0.006 &&
+            Math.Abs(targetVisorY - _visorOffsetY) < 0.006)
         {
             return;
         }
 
-        if (!NativeMethods.GetCursorPos(out var pt)) return;
+        // Frame-rate-independent exponential damping (eyes lead, 3D visor follows with gentle inertia)
+        double eyeAlpha = 1.0 - Math.Exp(-16.0 * dt);
+        double visorAlpha = 1.0 - Math.Exp(-10.5 * dt);
 
-        var dpi = VisualTreeHelper.GetDpi(this);
-        double centerX = (Left + Width / 2.0) * dpi.DpiScaleX;
-        double centerY = (Top + Height / 2.0) * dpi.DpiScaleY;
-
-        double dx = pt.X - centerX;
-        double dy = pt.Y - centerY;
-        double dist = Math.Sqrt(dx * dx + dy * dy);
-
-        double targetX = 0;
-        double targetY = 0;
-        if (dist > 4.0)
-        {
-            // Smooth radial falloff so eyes naturally track near & far cursor without snapping
-            double factor = dist / (dist + 160.0);
-            targetX = (dx / dist) * 4.1 * factor;
-            targetY = (dy / dist) * 2.7 * factor;
-        }
-
-        // Low-pass lerp for organic fluid eye motion
-        _eyeOffsetX += (targetX - _eyeOffsetX) * 0.24;
-        _eyeOffsetY += (targetY - _eyeOffsetY) * 0.24;
+        _eyeOffsetX += (targetEyeX - _eyeOffsetX) * eyeAlpha;
+        _eyeOffsetY += (targetEyeY - _eyeOffsetY) * eyeAlpha;
+        _visorOffsetX += (targetVisorX - _visorOffsetX) * visorAlpha;
+        _visorOffsetY += (targetVisorY - _visorOffsetY) * visorAlpha;
 
         CalmEyesShift.X = _eyeOffsetX;
         CalmEyesShift.Y = _eyeOffsetY;
+        VisorShift.X = _visorOffsetX;
+        VisorShift.Y = _visorOffsetY;
+        SpecularShift.X = -_visorOffsetX * 0.45;
+        SpecularShift.Y = -_visorOffsetY * 0.45;
     }
 
     private void SetMood(BotMood mood, bool playMotion)
@@ -730,9 +816,13 @@ public partial class BubbleWindow : Window
     private void OnMouseUp(object sender, MouseButtonEventArgs e)
     {
         if (!RootGrid.IsMouseCaptured) return;
-        RootGrid.ReleaseMouseCapture();
 
-        if (_isDragging)
+        bool wasDragging = _isDragging;
+        _isDragging = false;
+        RootGrid.ReleaseMouseCapture();
+        _eyeTrackWatch.Restart();
+
+        if (wasDragging)
         {
             AnimateScale(1.0, 150);
             ClampToWorkArea();

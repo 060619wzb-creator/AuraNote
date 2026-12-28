@@ -40,34 +40,106 @@
                 </TransformGroup>
             </Grid.RenderTransform>
 
-            <!-- Soft ambient shadow -->
-            <Ellipse x:Name="BotShadow" Width="42" Height="42" Fill="#FFFFFF">
+            <!-- Soft grounded 3D ambient shadow -->
+            <Ellipse x:Name="BotShadow" Width="40" Height="40" Fill="#FFFFFF" Margin="0,1,0,0">
                 <Ellipse.Effect>
-                    <DropShadowEffect BlurRadius="15" ShadowDepth="3" Opacity="0.24" Color="#000000" />
+                    <DropShadowEffect Direction="270" BlurRadius="15" ShadowDepth="4" Opacity="0.30" Color="#000000" />
                 </Ellipse.Effect>
             </Ellipse>
 
-            <!-- Customizable porcelain / obsidian bot head shell -->
-            <Ellipse x:Name="BotShell" Width="42" Height="42" StrokeThickness="1" Stroke="#E2E2E8">
+            <!-- 3D spherical ceramic / obsidian bot head shell -->
+            <Ellipse x:Name="BotShell" Width="42" Height="42" StrokeThickness="0.8" Stroke="#D4D4DC">
                 <Ellipse.Fill>
-                    <RadialGradientBrush GradientOrigin="0.32,0.22" Center="0.45,0.35" RadiusX="0.78" RadiusY="0.78">
-                        <GradientStop Color="#FFFFFF" Offset="0" />
-                        <GradientStop Color="#F9F9FB" Offset="0.7" />
-                        <GradientStop Color="#ECECF1" Offset="1" />
+                    <RadialGradientBrush GradientOrigin="0.30,0.20" Center="0.44,0.34" RadiusX="0.72" RadiusY="0.72">
+                        <GradientStop Color="#FFFFFF" Offset="0.00" />
+                        <GradientStop Color="#FBFBFD" Offset="0.38" />
+                        <GradientStop Color="#E2E4EC" Offset="0.72" />
+                        <GradientStop Color="#C4C7D4" Offset="0.91" />
+                        <GradientStop Color="#D9DCE6" Offset="1.00" />
                     </RadialGradientBrush>
                 </Ellipse.Fill>
             </Ellipse>
 
-            <!-- Sleek dark obsidian bot visor -->
+            <!-- 3D Fresnel inner rim light -->
+            <Ellipse x:Name="BotRimOverlay" Width="40.6" Height="40.6" StrokeThickness="1.1" IsHitTestVisible="False">
+                <Ellipse.Stroke>
+                    <LinearGradientBrush StartPoint="0.15,0.05" EndPoint="0.85,0.95">
+                        <GradientStop Color="#E6FFFFFF" Offset="0.0" />
+                        <GradientStop Color="#22FFFFFF" Offset="0.45" />
+                        <GradientStop Color="#00000000" Offset="0.65" />
+                        <GradientStop Color="#44FFFFFF" Offset="1.0" />
+                    </LinearGradientBrush>
+                </Ellipse.Stroke>
+            </Ellipse>
+
+            <!-- Glossy curved top specular reflection (subtle counter-parallax in 3D) -->
+            <Ellipse x:Name="ShellSpecular"
+                     Width="21"
+                     Height="10.5"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Top"
+                     Margin="-3,2.5,0,0"
+                     IsHitTestVisible="False"
+                     RenderTransformOrigin="0.5,0.5">
+                <Ellipse.RenderTransform>
+                    <TransformGroup>
+                        <RotateTransform Angle="-16" />
+                        <TranslateTransform x:Name="SpecularShift" X="0" Y="0" />
+                    </TransformGroup>
+                </Ellipse.RenderTransform>
+                <Ellipse.Fill>
+                    <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                        <GradientStop Color="#C8FFFFFF" Offset="0.0" />
+                        <GradientStop Color="#48FFFFFF" Offset="0.55" />
+                        <GradientStop Color="#00FFFFFF" Offset="1.0" />
+                    </LinearGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+
+            <!-- Sleek recessed 3D curved glass visor (glides subtly toward cursor for 3D head-turn) -->
             <Border x:Name="BotVisor"
                     Width="28"
                     Height="18"
                     CornerRadius="9"
-                    Background="#141416"
+                    BorderThickness="0.9"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
-                    Margin="0,1,0,0">
-                <Canvas x:Name="FaceCanvas" Width="28" Height="18">
+                    Margin="0,1.5,0,0">
+                <Border.RenderTransform>
+                    <TranslateTransform x:Name="VisorShift" X="0" Y="0" />
+                </Border.RenderTransform>
+                <Border.BorderBrush>
+                    <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                        <GradientStop Color="#55000000" Offset="0.0" />
+                        <GradientStop Color="#14000000" Offset="0.5" />
+                        <GradientStop Color="#66FFFFFF" Offset="1.0" />
+                    </LinearGradientBrush>
+                </Border.BorderBrush>
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                        <GradientStop Color="#0D0D10" Offset="0.0" />
+                        <GradientStop Color="#18181D" Offset="0.65" />
+                        <GradientStop Color="#27272F" Offset="1.0" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Grid>
+                    <!-- Delicate curved top glass glare on visor -->
+                    <Border x:Name="VisorGlare"
+                            Width="20"
+                            Height="4.2"
+                            CornerRadius="2.1"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Top"
+                            Margin="0,1.2,0,0"
+                            IsHitTestVisible="False">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                <GradientStop Color="#48FFFFFF" Offset="0.0" />
+                                <GradientStop Color="#00FFFFFF" Offset="1.0" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                    </Border>
+                    <Canvas x:Name="FaceCanvas" Width="28" Height="18" Margin="-0.9">
                     <!-- 1. Calm (default pill eyes, blinkable + smooth cursor eye-tracking) -->
                     <Canvas x:Name="FaceCalm" Width="28" Height="18">
                         <Canvas.RenderTransform>
@@ -202,7 +274,8 @@
                         <Path Data="M 21.4,5.6 L 15.6,7.0" Stroke="{DynamicResource EyePrimaryBrush}" StrokeThickness="1.6" StrokeStartLineCap="Round" />
                         <Path Data="M 24.4,3.4 Q 25.8,5.8 24.4,6.6 Q 23.0,5.8 24.4,3.4 Z" Fill="#38BDF8" />
                     </Canvas>
-                </Canvas>
+                    </Canvas>
+                </Grid>
             </Border>
 
             <!-- Tiny floating '?' indicator during Curious mood -->
