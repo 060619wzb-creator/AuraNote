@@ -68,8 +68,11 @@
                     VerticalAlignment="Center"
                     Margin="0,1,0,0">
                 <Canvas x:Name="FaceCanvas" Width="28" Height="18">
-                    <!-- 1. Calm (default pill eyes, blinkable) -->
+                    <!-- 1. Calm (default pill eyes, blinkable + smooth cursor eye-tracking) -->
                     <Canvas x:Name="FaceCalm" Width="28" Height="18">
+                        <Canvas.RenderTransform>
+                            <TranslateTransform x:Name="CalmEyesShift" X="0" Y="0" />
+                        </Canvas.RenderTransform>
                         <Border x:Name="CalmEyeL" Width="4.4" Height="7.0" CornerRadius="2.2" Background="{DynamicResource EyePrimaryBrush}" Canvas.Left="7.2" Canvas.Top="5.5" RenderTransformOrigin="0.5,0.5">
                             <Border.RenderTransform>
                                 <ScaleTransform x:Name="BlinkScaleL" ScaleY="1" />

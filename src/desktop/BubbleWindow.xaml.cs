@@ -15,32 +15,32 @@ public partial class BubbleWindow : Window
         Sleepy, Sleeping, Sunny, Energetic, Striving, WorkingHard
     }
 
-    private static readonly BotMood[] MoodCycle =
+    private static readonly BotMood[] RandomMoods =
     [
-        BotMood.Calm,
-        BotMood.Sunny,
-        BotMood.Energetic,
         BotMood.Happy,
-        BotMood.WorkingHard,
-        BotMood.Striving,
-        BotMood.Calm,
         BotMood.Shy,
-        BotMood.Curious,
-        BotMood.Confused,
-        BotMood.Sleepy,
-        BotMood.Sleeping,
-        BotMood.Calm,
         BotMood.Sad,
         BotMood.Crying,
+        BotMood.Curious,
+        BotMood.Confused,
         BotMood.Angry,
+        BotMood.Sleepy,
+        BotMood.Sleeping,
+        BotMood.Sunny,
+        BotMood.Energetic,
+        BotMood.Striving,
+        BotMood.WorkingHard,
     ];
 
     private readonly StorageService _storage;
     private readonly DispatcherTimer _moodTimer;
     private readonly DispatcherTimer _blinkTimer;
+    private readonly DispatcherTimer _eyeTrackTimer;
     private readonly Random _rng = new();
-    private int _moodIndex;
+    private BotMood _lastRandomMood = BotMood.Calm;
     private BotMood _currentMood = BotMood.Calm;
+    private double _eyeOffsetX;
+    private double _eyeOffsetY;
     private bool _isHovering;
     private bool _isDragging;
     private System.Windows.Point _mouseDownScreen;
@@ -78,8 +78,8 @@ public partial class BubbleWindow : Window
         RootGrid.MouseMove += OnMouseMove;
         RootGrid.MouseLeftButtonUp += OnMouseUp;
 
-        // Expressive mood cycle every 5.2s while idle
-        _moodTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5.2) };
+        // Spontaneous random mood timer: alternates between Calm (cursor-tracking) and random cute moods
+        _moodTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6.0) };
         _moodTimer.Tick += (_, _) => AdvanceIdleMood();
         _moodTimer.Start();
 
@@ -87,6 +87,14 @@ public partial class BubbleWindow : Window
         _blinkTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.4) };
         _blinkTimer.Tick += (_, _) => PlayBlink();
         _blinkTimer.Start();
+
+        // Smooth 30fps eye-tracking timer (active only when Calm & visible)
+        _eyeTrackTimer = new DispatcherTimer(DispatcherPriority.Render)
+        {
+            Interval = TimeSpan.FromMilliseconds(33),
+        };
+        _eyeTrackTimer.Tick += (_, _) => UpdateEyeTracking();
+        _eyeTrackTimer.Start();
     }
 
     public void SetAlertDot(bool visible)
@@ -106,6 +114,7 @@ public partial class BubbleWindow : Window
         {
             _moodTimer.Stop();
             _blinkTimer.Stop();
+            _eyeTrackTimer.Stop();
             StopMoodLoopAnimations();
             if (IsVisible) Hide();
         });
@@ -117,6 +126,7 @@ public partial class BubbleWindow : Window
         {
             _moodTimer.Start();
             _blinkTimer.Start();
+            _eyeTrackTimer.Start();
             PlayInhaleBounce();
         });
     }
@@ -297,8 +307,62 @@ public partial class BubbleWindow : Window
     private void AdvanceIdleMood()
     {
         if (!IsVisible || _isHovering || _isDragging) return;
-        _moodIndex = (_moodIndex + 1) % MoodCycle.Length;
-        SetMood(MoodCycle[_moodIndex], playMotion: true);
+
+        if (_currentMood == BotMood.Calm)
+        {
+            // Pick a random expression (never the same one twice in a row)
+            BotMood next;
+            do
+            {
+                next = RandomMoods[_rng.Next(RandomMoods.Length)];
+            } while (next == _lastRandomMood);
+
+            _lastRandomMood = next;
+            SetMood(next, playMotion: true);
+            // Hold expression for 3.2 ~ 4.4s, then return to Calm (cursor tracking)
+            _moodTimer.Interval = TimeSpan.FromMilliseconds(_rng.Next(3200, 4400));
+        }
+        else
+        {
+            // Return to Calm and smoothly track the mouse cursor for 5.0 ~ 8.5s
+            SetMood(BotMood.Calm, playMotion: false);
+            _moodTimer.Interval = TimeSpan.FromMilliseconds(_rng.Next(5000, 8500));
+        }
+    }
+
+    private void UpdateEyeTracking()
+    {
+        if (!IsVisible || _currentMood != BotMood.Calm || _isDragging)
+        {
+            return;
+        }
+
+        if (!NativeMethods.GetCursorPos(out var pt)) return;
+
+        var dpi = VisualTreeHelper.GetDpi(this);
+        double centerX = (Left + Width / 2.0) * dpi.DpiScaleX;
+        double centerY = (Top + Height / 2.0) * dpi.DpiScaleY;
+
+        double dx = pt.X - centerX;
+        double dy = pt.Y - centerY;
+        double dist = Math.Sqrt(dx * dx + dy * dy);
+
+        double targetX = 0;
+        double targetY = 0;
+        if (dist > 4.0)
+        {
+            // Smooth radial falloff so eyes naturally track near & far cursor without snapping
+            double factor = dist / (dist + 160.0);
+            targetX = (dx / dist) * 4.1 * factor;
+            targetY = (dy / dist) * 2.7 * factor;
+        }
+
+        // Low-pass lerp for organic fluid eye motion
+        _eyeOffsetX += (targetX - _eyeOffsetX) * 0.24;
+        _eyeOffsetY += (targetY - _eyeOffsetY) * 0.24;
+
+        CalmEyesShift.X = _eyeOffsetX;
+        CalmEyesShift.Y = _eyeOffsetY;
     }
 
     private void SetMood(BotMood mood, bool playMotion)
@@ -740,6 +804,7 @@ public partial class BubbleWindow : Window
     {
         _moodTimer.Stop();
         _blinkTimer.Stop();
+        _eyeTrackTimer.Stop();
         StopMoodLoopAnimations();
         base.OnClosed(e);
     }
